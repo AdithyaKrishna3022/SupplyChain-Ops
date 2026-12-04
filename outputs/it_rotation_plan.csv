@@ -1,0 +1,5 @@
+,requested,reclaimable,rotate,buy,capex_full_buy_cr,capex_rotation_cr
+rack_server,60,18.0,18.0,42.0,5.4,3.78
+storage_node,14,5.0,5.0,9.0,4.48,2.88
+switch,16,4.0,4.0,12.0,1.2,0.9
+gpu_server,10,0.0,0.0,10.0,4.5,4.5

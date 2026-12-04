@@ -1,0 +1,7 @@
+batch_id,sku_id,expiry_date,qty_on_hand,days_to_expiry,projected_sellable,at_risk_units,category,unit_cost_inr,shelf_life_days,at_risk_inr,action
+B-OLD-CS-029,CS-029,2026-03-02,9049,61,4479,4570,Compact powder,329.57,1095,1506134.9,promo or push to GT & quick-commerce
+B-OLD-CS-040,CS-040,2026-03-11,4090,70,1648,2442,Foundation,296.74,912,724639.0800000001,promo or push to GT & quick-commerce
+B-OLD-CS-042,CS-042,2026-03-20,1899,79,1278,621,Foundation,386.37,912,239935.77,promo or push to GT & quick-commerce
+B-OLD-CS-030,CS-030,2026-03-16,8535,75,6679,1856,Compact powder,80.88,1095,150113.28,promo or push to GT & quick-commerce
+B-OLD-CS-027,CS-027,2026-02-14,1592,45,321,1271,Compact powder,95.12,1095,120897.52,promo or push to GT & quick-commerce
+B-OLD-CS-025,CS-025,2026-04-28,2807,118,2213,594,Compact powder,123.98,1095,73644.12,promo or push to GT & quick-commerce

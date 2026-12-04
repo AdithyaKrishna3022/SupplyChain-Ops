@@ -1,0 +1,161 @@
+sku_id,sku_name,domain,category,hsn_code,gst_rate,mrp_inr,unit_cost_inr,case_pack,shelf_life_days,unit_cube_cm3,demand_pattern,temperature_zone
+CF-001,Chocolate-coated cake (pie) #1,confectionery,Chocolate-coated cake (pie),1905,0.05,49.0,25.71,24,270,180,smooth,ambient
+CF-002,Chocolate-coated cake (pie) #2,confectionery,Chocolate-coated cake (pie),1905,0.05,15.0,9.24,36,270,180,smooth,ambient
+CF-003,Chocolate-coated cake (pie) #3,confectionery,Chocolate-coated cake (pie),1905,0.05,49.0,23.12,36,270,180,smooth,ambient
+CF-004,Chocolate-coated cake (pie) #4,confectionery,Chocolate-coated cake (pie),1905,0.05,56.0,31.33,24,270,180,smooth,ambient
+CF-005,Chocolate-coated cake (pie) #5,confectionery,Chocolate-coated cake (pie),1905,0.05,32.0,15.64,12,270,180,smooth,ambient
+CF-006,Chocolate-coated cake (pie) #6,confectionery,Chocolate-coated cake (pie),1905,0.05,51.0,28.43,24,270,180,smooth,ambient
+CF-007,Chocolate-coated cake (pie) #7,confectionery,Chocolate-coated cake (pie),1905,0.05,28.0,17.22,24,270,180,smooth,ambient
+CF-008,Chocolate-coated cake (pie) #8,confectionery,Chocolate-coated cake (pie),1905,0.05,20.0,10.59,36,270,180,smooth,ambient
+CF-009,Hard-boiled candy #1,confectionery,Hard-boiled candy,1704,0.05,9.0,5.1,150,365,90,smooth,ambient
+CF-010,Hard-boiled candy #2,confectionery,Hard-boiled candy,1704,0.05,17.0,8.72,150,365,90,smooth,ambient
+CF-011,Hard-boiled candy #3,confectionery,Hard-boiled candy,1704,0.05,10.0,4.72,150,365,90,smooth,ambient
+CF-012,Hard-boiled candy #4,confectionery,Hard-boiled candy,1704,0.05,34.0,17.83,100,365,90,smooth,ambient
+CF-013,Hard-boiled candy #5,confectionery,Hard-boiled candy,1704,0.05,42.0,24.65,150,365,90,smooth,ambient
+CF-014,Hard-boiled candy #6,confectionery,Hard-boiled candy,1704,0.05,34.0,16.11,100,365,90,smooth,ambient
+CF-015,Hard-boiled candy #7,confectionery,Hard-boiled candy,1704,0.05,1.0,0.58,150,365,90,smooth,ambient
+CF-016,Hard-boiled candy #8,confectionery,Hard-boiled candy,1704,0.05,39.0,20.59,100,365,90,smooth,ambient
+CF-017,Chewy toffee #1,confectionery,Chewy toffee,1704,0.05,10.0,4.69,48,300,110,smooth,ambient
+CF-018,Chewy toffee #2,confectionery,Chewy toffee,1704,0.05,25.0,14.5,96,300,110,smooth,ambient
+CF-019,Chewy toffee #3,confectionery,Chewy toffee,1704,0.05,24.0,13.08,96,300,110,smooth,ambient
+CF-020,Chewy toffee #4,confectionery,Chewy toffee,1704,0.05,20.0,9.73,48,300,110,smooth,ambient
+CF-021,Chewy toffee #5,confectionery,Chewy toffee,1704,0.05,35.0,17.14,96,300,110,smooth,ambient
+CF-022,Chewy toffee #6,confectionery,Chewy toffee,1704,0.05,15.0,8.44,48,300,110,smooth,ambient
+CF-023,Chewy toffee #7,confectionery,Chewy toffee,1704,0.05,32.0,18.01,48,300,110,smooth,ambient
+CF-024,Chewy toffee #8,confectionery,Chewy toffee,1704,0.05,11.0,4.99,48,300,110,smooth,ambient
+CF-025,Gummies & jellies #1,confectionery,Gummies & jellies,1704,0.05,74.0,39.11,48,365,160,erratic,ambient
+CF-026,Gummies & jellies #2,confectionery,Gummies & jellies,1704,0.05,24.0,13.64,24,365,160,erratic,ambient
+CF-027,Gummies & jellies #3,confectionery,Gummies & jellies,1704,0.05,44.0,22.06,48,365,160,erratic,ambient
+CF-028,Gummies & jellies #4,confectionery,Gummies & jellies,1704,0.05,18.0,8.46,48,365,160,erratic,ambient
+CF-029,Gummies & jellies #5,confectionery,Gummies & jellies,1704,0.05,91.0,51.77,24,365,160,erratic,ambient
+CF-030,Gummies & jellies #6,confectionery,Gummies & jellies,1704,0.05,79.0,45.18,24,365,160,erratic,ambient
+CF-031,Gummies & jellies #7,confectionery,Gummies & jellies,1704,0.05,34.0,15.86,24,365,160,erratic,ambient
+CF-032,Gummies & jellies #8,confectionery,Gummies & jellies,1704,0.05,28.0,14.06,48,365,160,erratic,ambient
+CF-033,Lollipop #1,confectionery,Lollipop,1704,0.05,6.0,3.57,50,365,70,smooth,ambient
+CF-034,Lollipop #2,confectionery,Lollipop,1704,0.05,12.0,6.68,100,365,70,smooth,ambient
+CF-035,Lollipop #3,confectionery,Lollipop,1704,0.05,17.0,7.89,100,365,70,smooth,ambient
+CF-036,Lollipop #4,confectionery,Lollipop,1704,0.05,13.0,6.58,50,365,70,smooth,ambient
+CF-037,Lollipop #5,confectionery,Lollipop,1704,0.05,4.0,2.2,100,365,70,smooth,ambient
+CF-038,Lollipop #6,confectionery,Lollipop,1704,0.05,15.0,7.63,50,365,70,smooth,ambient
+CF-039,Lollipop #7,confectionery,Lollipop,1704,0.05,3.0,1.84,50,365,70,smooth,ambient
+CF-040,Lollipop #8,confectionery,Lollipop,1704,0.05,4.0,2.13,50,365,70,smooth,ambient
+CF-041,Milk chocolate bar #1,confectionery,Milk chocolate bar,1806,0.05,188.0,102.87,48,300,140,erratic,cool_18_22C
+CF-042,Milk chocolate bar #2,confectionery,Milk chocolate bar,1806,0.05,73.0,39.31,48,300,140,erratic,cool_18_22C
+CF-043,Milk chocolate bar #3,confectionery,Milk chocolate bar,1806,0.05,14.0,8.27,24,300,140,erratic,cool_18_22C
+CF-044,Milk chocolate bar #4,confectionery,Milk chocolate bar,1806,0.05,115.0,53.87,72,300,140,erratic,cool_18_22C
+CF-045,Milk chocolate bar #5,confectionery,Milk chocolate bar,1806,0.05,63.0,35.41,72,300,140,erratic,cool_18_22C
+CF-046,Milk chocolate bar #6,confectionery,Milk chocolate bar,1806,0.05,30.0,18.17,72,300,140,erratic,cool_18_22C
+CF-047,Milk chocolate bar #7,confectionery,Milk chocolate bar,1806,0.05,17.0,9.25,48,300,140,erratic,cool_18_22C
+CF-048,Milk chocolate bar #8,confectionery,Milk chocolate bar,1806,0.05,164.0,82.64,48,300,140,erratic,cool_18_22C
+CF-049,Chewing gum #1,confectionery,Chewing gum,1704,0.05,10.0,5.38,120,450,40,smooth,ambient
+CF-050,Chewing gum #2,confectionery,Chewing gum,1704,0.05,7.0,3.2,60,450,40,smooth,ambient
+CF-051,Chewing gum #3,confectionery,Chewing gum,1704,0.05,30.0,18.05,60,450,40,smooth,ambient
+CF-052,Chewing gum #4,confectionery,Chewing gum,1704,0.05,27.0,14.53,120,450,40,smooth,ambient
+CF-053,Chewing gum #5,confectionery,Chewing gum,1704,0.05,24.0,13.5,60,450,40,smooth,ambient
+CF-054,Chewing gum #6,confectionery,Chewing gum,1704,0.05,23.0,11.38,60,450,40,smooth,ambient
+CF-055,Chewing gum #7,confectionery,Chewing gum,1704,0.05,9.0,4.24,60,450,40,smooth,ambient
+CF-056,Chewing gum #8,confectionery,Chewing gum,1704,0.05,7.0,3.86,120,450,40,smooth,ambient
+CF-057,Festive gift box #1,confectionery,Festive gift box,1806,0.05,385.0,224.13,6,240,2400,lumpy,cool_18_22C
+CF-058,Festive gift box #2,confectionery,Festive gift box,1806,0.05,285.0,128.93,12,240,2400,lumpy,cool_18_22C
+CF-059,Festive gift box #3,confectionery,Festive gift box,1806,0.05,278.0,157.13,12,240,2400,lumpy,cool_18_22C
+CF-060,Festive gift box #4,confectionery,Festive gift box,1806,0.05,616.0,338.05,6,240,2400,lumpy,cool_18_22C
+CF-061,Festive gift box #5,confectionery,Festive gift box,1806,0.05,681.0,389.27,6,240,2400,lumpy,cool_18_22C
+CF-062,Festive gift box #6,confectionery,Festive gift box,1806,0.05,273.0,165.9,12,240,2400,lumpy,cool_18_22C
+CF-063,Festive gift box #7,confectionery,Festive gift box,1806,0.05,380.0,202.56,12,240,2400,lumpy,cool_18_22C
+CF-064,Festive gift box #8,confectionery,Festive gift box,1806,0.05,371.0,225.28,12,240,2400,lumpy,cool_18_22C
+FM-001,Cream biscuits #1,fmcg,Cream biscuits,1905,0.05,27.0,15.06,96,240,260,smooth,ambient
+FM-002,Cream biscuits #2,fmcg,Cream biscuits,1905,0.05,23.0,14.13,48,240,260,smooth,ambient
+FM-003,Cream biscuits #3,fmcg,Cream biscuits,1905,0.05,38.0,22.3,48,240,260,smooth,ambient
+FM-004,Cream biscuits #4,fmcg,Cream biscuits,1905,0.05,11.0,5.15,48,240,260,smooth,ambient
+FM-005,Cream biscuits #5,fmcg,Cream biscuits,1905,0.05,34.0,16.64,48,240,260,smooth,ambient
+FM-006,Cream biscuits #6,fmcg,Cream biscuits,1905,0.05,36.0,19.89,96,240,260,smooth,ambient
+FM-007,Namkeen snack #1,fmcg,Namkeen snack,2106,0.05,43.0,22.46,30,150,900,smooth,ambient
+FM-008,Namkeen snack #2,fmcg,Namkeen snack,2106,0.05,50.0,24.61,60,150,900,smooth,ambient
+FM-009,Namkeen snack #3,fmcg,Namkeen snack,2106,0.05,76.0,44.75,60,150,900,smooth,ambient
+FM-010,Namkeen snack #4,fmcg,Namkeen snack,2106,0.05,63.0,29.92,30,150,900,smooth,ambient
+FM-011,Namkeen snack #5,fmcg,Namkeen snack,2106,0.05,38.0,18.03,60,150,900,smooth,ambient
+FM-012,Namkeen snack #6,fmcg,Namkeen snack,2106,0.05,35.0,16.66,60,150,900,smooth,ambient
+FM-013,Instant noodles #1,fmcg,Instant noodles,1902,0.05,16.0,7.35,48,270,420,smooth,ambient
+FM-014,Instant noodles #2,fmcg,Instant noodles,1902,0.05,62.0,35.07,48,270,420,smooth,ambient
+FM-015,Instant noodles #3,fmcg,Instant noodles,1902,0.05,40.0,21.43,96,270,420,smooth,ambient
+FM-016,Instant noodles #4,fmcg,Instant noodles,1902,0.05,18.0,8.66,96,270,420,smooth,ambient
+FM-017,Instant noodles #5,fmcg,Instant noodles,1902,0.05,34.0,18.6,96,270,420,smooth,ambient
+FM-018,Instant noodles #6,fmcg,Instant noodles,1902,0.05,45.0,24.26,48,270,420,smooth,ambient
+FM-019,Carbonated soft drink 250ml #1,fmcg,Carbonated soft drink 250ml,2202,0.4,41.0,18.81,24,180,260,erratic,ambient
+FM-020,Carbonated soft drink 250ml #2,fmcg,Carbonated soft drink 250ml,2202,0.4,41.0,24.74,30,180,260,erratic,ambient
+FM-021,Carbonated soft drink 250ml #3,fmcg,Carbonated soft drink 250ml,2202,0.4,40.0,23.3,30,180,260,erratic,ambient
+FM-022,Carbonated soft drink 250ml #4,fmcg,Carbonated soft drink 250ml,2202,0.4,23.0,12.45,30,180,260,erratic,ambient
+FM-023,Carbonated soft drink 250ml #5,fmcg,Carbonated soft drink 250ml,2202,0.4,41.0,21.68,30,180,260,erratic,ambient
+FM-024,Carbonated soft drink 250ml #6,fmcg,Carbonated soft drink 250ml,2202,0.4,27.0,12.79,24,180,260,erratic,ambient
+FM-025,Toothpaste #1,fmcg,Toothpaste,3306,0.05,74.0,36.23,72,730,210,smooth,ambient
+FM-026,Toothpaste #2,fmcg,Toothpaste,3306,0.05,63.0,32.41,72,730,210,smooth,ambient
+FM-027,Toothpaste #3,fmcg,Toothpaste,3306,0.05,59.0,36.07,144,730,210,smooth,ambient
+FM-028,Toothpaste #4,fmcg,Toothpaste,3306,0.05,63.0,34.08,144,730,210,smooth,ambient
+FM-029,Toothpaste #5,fmcg,Toothpaste,3306,0.05,105.0,61.61,144,730,210,smooth,ambient
+FM-030,Toothpaste #6,fmcg,Toothpaste,3306,0.05,57.0,32.77,144,730,210,smooth,ambient
+CS-001,Lipstick #1,cosmetics,Lipstick,3304,0.18,670.0,399.54,144,1095,25,erratic,ambient
+CS-002,Lipstick #2,cosmetics,Lipstick,3304,0.18,220.0,126.14,72,1095,25,erratic,ambient
+CS-003,Lipstick #3,cosmetics,Lipstick,3304,0.18,851.0,402.83,144,1095,25,erratic,ambient
+CS-004,Lipstick #4,cosmetics,Lipstick,3304,0.18,594.0,346.33,144,1095,25,erratic,ambient
+CS-005,Lipstick #5,cosmetics,Lipstick,3304,0.18,859.0,423.55,144,1095,25,erratic,ambient
+CS-006,Lipstick #6,cosmetics,Lipstick,3304,0.18,611.0,292.74,144,1095,25,erratic,ambient
+CS-007,Mascara #1,cosmetics,Mascara,3304,0.18,514.0,272.02,144,730,30,erratic,ambient
+CS-008,Mascara #2,cosmetics,Mascara,3304,0.18,639.0,341.01,144,730,30,erratic,ambient
+CS-009,Mascara #3,cosmetics,Mascara,3304,0.18,711.0,334.42,144,730,30,erratic,ambient
+CS-010,Mascara #4,cosmetics,Mascara,3304,0.18,561.0,292.37,72,730,30,erratic,ambient
+CS-011,Mascara #5,cosmetics,Mascara,3304,0.18,568.0,287.82,144,730,30,erratic,ambient
+CS-012,Mascara #6,cosmetics,Mascara,3304,0.18,348.0,178.15,144,730,30,erratic,ambient
+CS-013,Nail polish #1,cosmetics,Nail polish,3304,0.18,129.0,61.29,96,1095,20,erratic,ambient
+CS-014,Nail polish #2,cosmetics,Nail polish,3304,0.18,202.0,115.96,144,1095,20,erratic,ambient
+CS-015,Nail polish #3,cosmetics,Nail polish,3304,0.18,379.0,220.82,144,1095,20,erratic,ambient
+CS-016,Nail polish #4,cosmetics,Nail polish,3304,0.18,395.0,225.95,96,1095,20,erratic,ambient
+CS-017,Nail polish #5,cosmetics,Nail polish,3304,0.18,117.0,69.57,144,1095,20,erratic,ambient
+CS-018,Nail polish #6,cosmetics,Nail polish,3304,0.18,267.0,151.29,144,1095,20,erratic,ambient
+CS-019,Kajal / eyeliner #1,cosmetics,Kajal / eyeliner,3304,0.18,213.0,125.74,96,1095,15,smooth,ambient
+CS-020,Kajal / eyeliner #2,cosmetics,Kajal / eyeliner,3304,0.18,210.0,105.28,96,1095,15,smooth,ambient
+CS-021,Kajal / eyeliner #3,cosmetics,Kajal / eyeliner,3304,0.18,294.0,137.83,96,1095,15,smooth,ambient
+CS-022,Kajal / eyeliner #4,cosmetics,Kajal / eyeliner,3304,0.18,170.0,100.69,144,1095,15,smooth,ambient
+CS-023,Kajal / eyeliner #5,cosmetics,Kajal / eyeliner,3304,0.18,349.0,196.55,96,1095,15,smooth,ambient
+CS-024,Kajal / eyeliner #6,cosmetics,Kajal / eyeliner,3304,0.18,323.0,146.94,144,1095,15,smooth,ambient
+CS-025,Compact powder #1,cosmetics,Compact powder,3304,0.18,213.0,123.98,96,1095,90,intermittent,ambient
+CS-026,Compact powder #2,cosmetics,Compact powder,3304,0.18,444.0,202.53,48,1095,90,intermittent,ambient
+CS-027,Compact powder #3,cosmetics,Compact powder,3304,0.18,172.0,95.12,96,1095,90,intermittent,ambient
+CS-028,Compact powder #4,cosmetics,Compact powder,3304,0.18,531.0,244.12,96,1095,90,intermittent,ambient
+CS-029,Compact powder #5,cosmetics,Compact powder,3304,0.18,567.0,329.57,96,1095,90,intermittent,ambient
+CS-030,Compact powder #6,cosmetics,Compact powder,3304,0.18,167.0,80.88,96,1095,90,intermittent,ambient
+CS-031,Lip balm #1,cosmetics,Lip balm,3304,0.18,218.0,129.64,96,730,15,smooth,ambient
+CS-032,Lip balm #2,cosmetics,Lip balm,3304,0.18,121.0,60.02,96,730,15,smooth,ambient
+CS-033,Lip balm #3,cosmetics,Lip balm,3304,0.18,295.0,163.42,144,730,15,smooth,ambient
+CS-034,Lip balm #4,cosmetics,Lip balm,3304,0.18,88.0,52.83,96,730,15,smooth,ambient
+CS-035,Lip balm #5,cosmetics,Lip balm,3304,0.18,117.0,54.47,144,730,15,smooth,ambient
+CS-036,Lip balm #6,cosmetics,Lip balm,3304,0.18,180.0,104.99,96,730,15,smooth,ambient
+CS-037,Foundation #1,cosmetics,Foundation,3304,0.18,700.0,332.27,48,912,60,intermittent,ambient
+CS-038,Foundation #2,cosmetics,Foundation,3304,0.18,704.0,400.55,72,912,60,intermittent,ambient
+CS-039,Foundation #3,cosmetics,Foundation,3304,0.18,957.0,454.8,48,912,60,intermittent,ambient
+CS-040,Foundation #4,cosmetics,Foundation,3304,0.18,631.0,296.74,72,912,60,intermittent,ambient
+CS-041,Foundation #5,cosmetics,Foundation,3304,0.18,494.0,247.89,72,912,60,intermittent,ambient
+CS-042,Foundation #6,cosmetics,Foundation,3304,0.18,743.0,386.37,48,912,60,intermittent,ambient
+HW-001,2U rack server #1,it_hardware,2U rack server,8471,0.18,743800.0,586297.33,1,3650,65000,lumpy,ambient
+HW-002,2U rack server #2,it_hardware,2U rack server,8471,0.18,498680.0,380373.16,1,3650,65000,lumpy,ambient
+HW-003,2U rack server #3,it_hardware,2U rack server,8471,0.18,754550.0,592977.22,1,3650,65000,lumpy,ambient
+HW-004,1U rack server #1,it_hardware,1U rack server,8471,0.18,861600.0,686860.86,1,3650,36000,lumpy,ambient
+HW-005,1U rack server #2,it_hardware,1U rack server,8471,0.18,552970.0,452392.96,1,3650,36000,lumpy,ambient
+HW-006,1U rack server #3,it_hardware,1U rack server,8471,0.18,645130.0,512169.91,1,3650,36000,lumpy,ambient
+HW-007,All-flash storage node #1,it_hardware,All-flash storage node,8471,0.18,3807330.0,3085863.25,1,3650,90000,lumpy,ambient
+HW-008,All-flash storage node #2,it_hardware,All-flash storage node,8471,0.18,5644760.0,4377765.05,1,3650,90000,lumpy,ambient
+HW-009,All-flash storage node #3,it_hardware,All-flash storage node,8471,0.18,5099420.0,3810121.42,1,3650,90000,lumpy,ambient
+HW-010,25GbE top-of-rack switch #1,it_hardware,25GbE top-of-rack switch,8517,0.18,868850.0,623294.32,1,3650,30000,lumpy,ambient
+HW-011,25GbE top-of-rack switch #2,it_hardware,25GbE top-of-rack switch,8517,0.18,1234090.0,874149.37,1,3650,30000,lumpy,ambient
+HW-012,25GbE top-of-rack switch #3,it_hardware,25GbE top-of-rack switch,8517,0.18,700840.0,508774.21,1,3650,30000,lumpy,ambient
+HW-013,NVMe SSD 3.84TB #1,it_hardware,NVMe SSD 3.84TB,8523,0.18,100700.0,70711.78,5,3650,500,intermittent,ambient
+HW-014,NVMe SSD 3.84TB #2,it_hardware,NVMe SSD 3.84TB,8523,0.18,72920.0,52724.22,10,3650,500,intermittent,ambient
+HW-015,NVMe SSD 3.84TB #3,it_hardware,NVMe SSD 3.84TB,8523,0.18,53980.0,40740.75,10,3650,500,intermittent,ambient
+HW-016,DDR5 RDIMM 64GB #1,it_hardware,DDR5 RDIMM 64GB,8473,0.18,38850.0,29007.13,20,3650,150,intermittent,ambient
+HW-017,DDR5 RDIMM 64GB #2,it_hardware,DDR5 RDIMM 64GB,8473,0.18,37050.0,28090.43,20,3650,150,intermittent,ambient
+HW-018,DDR5 RDIMM 64GB #3,it_hardware,DDR5 RDIMM 64GB,8473,0.18,23640.0,18409.96,20,3650,150,intermittent,ambient
+SW-001,Hypervisor licence (per CPU) #1,it_software,Hypervisor licence (per CPU),9973,0.18,91520.0,75544.79,1,365,0,lumpy,ambient
+SW-002,Hypervisor licence (per CPU) #2,it_software,Hypervisor licence (per CPU),9973,0.18,165630.0,136787.27,1,365,0,lumpy,ambient
+SW-003,Hypervisor licence (per CPU) #3,it_software,Hypervisor licence (per CPU),9973,0.18,86900.0,66672.88,1,365,0,lumpy,ambient
+SW-004,Backup software subscription #1,it_software,Backup software subscription,9973,0.18,60810.0,49456.74,1,365,0,lumpy,ambient
+SW-005,Backup software subscription #2,it_software,Backup software subscription,9973,0.18,162030.0,117083.03,1,365,0,lumpy,ambient
+SW-006,Backup software subscription #3,it_software,Backup software subscription,9973,0.18,275850.0,194942.47,1,365,0,lumpy,ambient
