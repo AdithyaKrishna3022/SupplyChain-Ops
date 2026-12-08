@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scops"
+version = "0.2.0"
+description = "Supply chain & operations analytics: forecasting, inventory, scoring, network design"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Adithya Krishna Pattabhi" }]
+dependencies = ["numpy>=2.0", "pandas>=2.2", "scipy>=1.13", "statsmodels>=0.14", "scikit-learn>=1.5", "pulp>=4.0", "highspy>=1.7"]
+
+[project.optional-dependencies]
+transformer = ["torch>=2.4"]
+notebooks = ["matplotlib>=3.9", "nbformat>=5.10", "nbconvert>=7.16", "ipykernel>=6.29"]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Repository = "https://github.com/AdithyaKrishna3022/SupplyChain-Ops"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

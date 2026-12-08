@@ -25,6 +25,9 @@ imported servers with 6-week lead times and customs paperwork. One operating mod
 | [`data/`](data/) | ~370k rows of generated CSVs: SKUs, 3 years of daily sales, POs, batches with expiry, order lines, IT telemetry, A/B sessions, DC sites |
 | [`outputs/`](outputs/) | CSV results written by the notebooks (method selection, policies, scorecards, scenarios) |
 | [`docs/`](docs/) | Reading list: the books and papers behind the methods |
+| [`CLAUDE.md`](CLAUDE.md), [`.claude/`](.claude/) | Rules and style for AI-assisted work on this repo, project memory (decisions, glossary, roadmap) and safe permission settings |
+| [`.claude-plugin/`](.claude-plugin/) | Plugin manifest: install the skills into Claude Code with two commands |
+| [`SECURITY.md`](SECURITY.md) | What the skills do with your data (nothing leaves your machine) and the secret scans that guard this repo |
 
 ## Headline results (on the synthetic data)
 
@@ -34,6 +37,7 @@ imported servers with 6-week lead times and customs paperwork. One operating mod
 | Global gradient boosting (04) | **79.8%** 4-week-ahead accuracy over the last 12 weeks vs 71.6% for the classical winners; bias −1.0% |
 | Transformer (05) | 71.5% alone, **74.5%** ensembled with Holt-Winters (72.4%); int8 dynamic quantisation shrinks it 43 → 33 KB at the same accuracy. CPU training isn't bit-for-bit deterministic, so these move by a few tenths between runs |
 | Inventory policy (06) | simulated fill rate **74% → 95%** vs a "reorder at 2 weeks of cover" rule; INR 28 lakh of expiry-risk stock found, each batch with an action |
+| Monte Carlo reorder points (06) | 10,000 lead-time scenarios per SKU from real PO delays and forecast errors. Where the normal formula missed its service target (intermittent SKUs, **93%** fill vs a 96% target), Monte Carlo reached **99%**. On smooth SKUs the formula already met the target, so it stays |
 | Slotting (02) | picker travel proxy **−35%** after velocity re-slotting |
 | Supplier scorecard (07) | score built on 2023-24 POs predicts 2025 on-time delivery (Spearman **0.49**); A-tier suppliers have the steadiest lead times |
 | Network design (08) | MILP picks **2 DCs (Bengaluru + Mumbai)** at INR 6.2 cr/yr; the 3 to 5 DC options cost 10% to 53% more |
@@ -55,13 +59,33 @@ The point is the method, not the numbers: with real data the same notebooks prod
  ab_sessions ┘   └──────────────────────────────────────────────────────────────────┘
 ```
 
-## Quick start
+## Use the skills in your own AI assistant
+
+Works with Claude Code on Windows, macOS and Linux, including Claude Code running on Amazon Bedrock. The same
+`skills/` folder follows the open Agent Skills format, so other compatible assistants can load it too.
+
+```text
+# Claude Code plugin
+/plugin marketplace add AdithyaKrishna3022/SupplyChain-Ops
+/plugin install supplychain-ops@supplychain-ops
+
+# or any Agent Skills-compatible assistant
+npx skills add AdithyaKrishna3022/SupplyChain-Ops
+```
+
+The skills call the `scops` package and ask before installing it:
+`pip install "scops @ git+https://github.com/AdithyaKrishna3022/SupplyChain-Ops"`.
+They run locally on your files and send nothing anywhere ([SECURITY.md](SECURITY.md)).
+
+## Quick start (this repo)
 
 ```bash
 python -m venv .venv && .venv/Scripts/activate        # Windows  (source .venv/bin/activate on macOS/Linux)
-pip install -r requirements.txt
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build is enough
+pip install -r requirements.txt && pip install -e .
+git config core.hooksPath .githooks                    # pre-commit secret scan
 python scripts/generate_data.py                        # rebuild data/*.csv (seeded, deterministic)
-python -m pytest -q                                    # maths checks
+python -m pytest -q                                    # maths + secret-scan checks
 python scripts/build_notebooks.py                      # re-execute all notebooks  (or: ... build_notebooks.py 05)
 ```
 
@@ -71,7 +95,7 @@ The Transformer notebook trains on CPU in about 2 minutes. Everything else runs 
 
 - **Demand, not sales.** Forecast targets add recorded lost sales back, so stockouts don't teach the model that demand fell.
 - **Method per pattern.** Syntetos-Boylan classification (ADI / CV²) decides the candidate methods; a rolling-origin back-test picks the winner, and the 4-week average is allowed to win. Then the model adds no value, and the simpler method stays.
-- **Safety stock from forecast error**, with lead-time variability included, and order quantities capped by shelf life.
+- **Safety stock from forecast error**, with lead-time variability included, and order quantities capped by shelf life. A Monte Carlo reorder point replaces the normal formula where demand or lead times aren't bell-shaped.
 - **Transparent scorecards.** Supplier and asset scores are weighted sums of normalised metrics that an ops team can audit, and they are validated out of sample.
 - **Flags are candidates.** The IT reclaim list is confirmed with asset owners before anything is switched off.
 

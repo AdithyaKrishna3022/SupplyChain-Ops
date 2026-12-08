@@ -39,6 +39,22 @@ def test_eoq_and_safety_stock():
     assert I.round_to_case(101, 24) == 120
 
 
+def test_mc_reorder_point_matches_formula_when_normal():
+    rng = np.random.default_rng(1)
+    errs = rng.normal(0, 20, 5000)
+    mc = I.mc_reorder_point(100, errs, [4], 0.95, n_sims=40_000)
+    formula = I.reorder_point(100, 4, I.safety_stock(0.95, 100, 20, 4, 0))
+    assert abs(mc["rop"] - formula) / formula < 0.01  # normal errors, fixed lead time -> same answer
+
+
+def test_mc_reorder_point_captures_late_deliveries():
+    # mostly 5-day lead times with occasional 15-day delays: the formula's normal approximation undershoots
+    lts = [5] * 90 + [15] * 10
+    mc = I.mc_reorder_point(100, np.zeros(10), lts, 0.95)
+    formula = I.reorder_point(100, np.mean(lts), I.safety_stock(0.95, 100, 0, np.mean(lts), np.std(lts)))
+    assert mc["rop"] > formula
+
+
 def test_sq_simulation_fill_rate_rises_with_s():
     d = np.random.default_rng(0).poisson(20, 365)
     lo = I.simulate_sq(d, s=40, q=200, lead_time=5)["fill_rate"]
@@ -77,6 +93,25 @@ def test_transformer_shapes():
     out = m(X[:4], C[:4])
     assert out.shape == (4, 8, 3) and torch.isfinite(out).all()
     assert T.predict(T.dynamic_quantize(m), X, C, S).shape == (len(X), 8, 3)
+
+
+def test_secret_scanner_catches_and_allows():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import check_secrets as C
+    # samples are split so this file itself never matches the scanner
+    planted = {"AWS access key id": "AKIA" + "ABCDEFGHIJKLMNOP", "GitHub token": "ghp_" + "a" * 36,
+               "email address": "someone@" + "gmail.com", "Indian mobile number": "+91 98" + "76543210",
+               "home directory path": "C:/Us" + "ers/bob/x", "private key": "-----BEGIN RSA " + "PRIVATE KEY-----",
+               "credential assignment": "password = " + "'hunter22x'"}
+    for name, sample in planted.items():
+        assert name in [n for n, _ in C.scan_text(sample)], name
+    assert C.scan_text("Co-Authored-By: Claude <noreply@anthropic.com>; pincode 520010; 1234567890.5") == []
+
+
+def test_repo_has_no_secrets():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import check_secrets as C
+    assert C.main([]) == 0
 
 
 if __name__ == "__main__":

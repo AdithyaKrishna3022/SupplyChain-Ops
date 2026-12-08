@@ -1,0 +1,14 @@
+{
+  "name": "supplychain-ops",
+  "version": "0.2.0",
+  "description": "Supply chain & operations skills: forecast method selection, safety stock and Monte Carlo reorder points, supplier scorecards, DC slotting, expiry risk (FEFO), IT asset right-sizing.",
+  "author": {
+    "name": "Adithya Krishna Pattabhi",
+    "url": "https://github.com/AdithyaKrishna3022"
+  },
+  "homepage": "https://github.com/AdithyaKrishna3022/SupplyChain-Ops",
+  "repository": "https://github.com/AdithyaKrishna3022/SupplyChain-Ops",
+  "license": "MIT",
+  "keywords": ["supply-chain", "operations", "forecasting", "inventory", "warehouse", "procurement", "agent-skills"],
+  "skills": "./skills/"
+}

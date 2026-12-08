@@ -15,3 +15,13 @@ description: Use when the user asks which stock will expire, how much write-off 
 ## Guardrails
 - Expired food must be physically segregated and destroyed with records; it never goes back into saleable stock.
 - Fix the cause, not just the batch: over-buying (order quantities above the shelf-life cap) and late festive production cause most write-offs.
+
+## Setup
+The steps call the `scops` Python package. If `import scops` fails, **ask the user before installing**, then run
+`pip install "scops @ git+https://github.com/AdithyaKrishna3022/SupplyChain-Ops"` (add `[transformer]` only for the Transformer forecaster).
+If installing isn't possible, implement the same formulas inline: the docstrings in `src/scops/` give them.
+
+## Data handling
+- Work only on files the user points to, locally. Never upload their data or send it to a web service.
+- Never read or print `.env` files, keys, tokens or credentials; the analysis never needs them.
+- Don't copy customer names, phone numbers or emails into outputs; aggregate or use IDs.

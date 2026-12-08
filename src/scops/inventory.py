@@ -47,6 +47,30 @@ def service_level_for(segment: str) -> float:
     return {"A": 0.98, "B": 0.95, "C": 0.90}[segment[0]] - (0.02 if segment.endswith("Z") else 0)
 
 
+def mc_reorder_point(mean_daily: float, errors, lead_times, service_level: float, n_sims: int = 10_000,
+                     seed: int = 0) -> dict:
+    """Monte Carlo reorder point: no normality assumption on demand or lead time.
+
+    Each run draws a lead time from the SKU's actual PO history, then adds that many forecast errors
+    resampled from history to the expected demand over the lead time. The ROP is the service-level
+    quantile of the simulated lead-time demand.
+    shortcut: errors are resampled independently day by day; if errors run in streaks, switch to a block bootstrap.
+    """
+    rng = np.random.default_rng(seed)
+    errors = np.asarray(errors, float)
+    errors = errors[np.isfinite(errors)]
+    lead_times = np.asarray(lead_times, int)
+    if len(errors) == 0 or len(lead_times) == 0:
+        raise ValueError("need at least one forecast error and one observed lead time")
+    L = rng.choice(lead_times, n_sims)
+    draws = rng.choice(errors, (n_sims, int(L.max())))
+    noise = np.where(np.arange(L.max()) < L[:, None], draws, 0.0).sum(axis=1)
+    ltd = np.maximum(mean_daily * L + noise, 0)
+    rop = float(np.quantile(ltd, service_level))
+    return {"rop": rop, "safety_stock": rop - mean_daily * lead_times.mean(), "mean_ltd": float(ltd.mean()),
+            "p50_ltd": float(np.median(ltd))}
+
+
 def simulate_sq(demand: np.ndarray, s: float, q: float, lead_time: int, start_inv: float | None = None) -> dict:
     """Simulate a continuous-review (s, Q) policy over a daily demand path. Returns fill rate and avg inventory."""
     inv = float(start_inv if start_inv is not None else s + q)

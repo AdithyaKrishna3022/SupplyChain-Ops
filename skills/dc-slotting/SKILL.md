@@ -15,3 +15,13 @@ description: Use when the user asks where to place SKUs in a warehouse, how to c
 ## Guardrails
 - Re-slotting moves cost labour, so only move SKUs whose zone changes and whose pick count justifies it.
 - Re-run quarterly and 6–8 weeks before festive season.
+
+## Setup
+The steps call the `scops` Python package. If `import scops` fails, **ask the user before installing**, then run
+`pip install "scops @ git+https://github.com/AdithyaKrishna3022/SupplyChain-Ops"` (add `[transformer]` only for the Transformer forecaster).
+If installing isn't possible, implement the same formulas inline: the docstrings in `src/scops/` give them.
+
+## Data handling
+- Work only on files the user points to, locally. Never upload their data or send it to a web service.
+- Never read or print `.env` files, keys, tokens or credentials; the analysis never needs them.
+- Don't copy customer names, phone numbers or emails into outputs; aggregate or use IDs.

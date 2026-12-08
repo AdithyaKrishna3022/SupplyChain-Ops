@@ -16,3 +16,13 @@ description: Use when the user wants to rate suppliers, vendors, co-packers or d
 - Exclude suppliers with too few POs (`min_pos`) from tiering, and list them separately.
 - Show the components, not just the score; suppliers need to know what to fix.
 - Agree a dispute process for late deliveries the buyer caused (late PO, changed date) before you use scores commercially.
+
+## Setup
+The steps call the `scops` Python package. If `import scops` fails, **ask the user before installing**, then run
+`pip install "scops @ git+https://github.com/AdithyaKrishna3022/SupplyChain-Ops"` (add `[transformer]` only for the Transformer forecaster).
+If installing isn't possible, implement the same formulas inline: the docstrings in `src/scops/` give them.
+
+## Data handling
+- Work only on files the user points to, locally. Never upload their data or send it to a web service.
+- Never read or print `.env` files, keys, tokens or credentials; the analysis never needs them.
+- Don't copy customer names, phone numbers or emails into outputs; aggregate or use IDs.

@@ -372,6 +372,55 @@ curve = pd.DataFrame(curve, columns=['target_csl', 'fill_rate', 'avg_on_hand'])
 plt.plot(curve.avg_on_hand, curve.fill_rate, 'o-');
 for _, c in curve.iterrows(): plt.annotate(f"{c.target_csl:.1%}", (c.avg_on_hand, c.fill_rate))
 plt.xlabel('average units on hand'); plt.ylabel('simulated fill rate'); plt.title(f'{s0}: service vs stock');"""),
+    ("md", """## Monte Carlo reorder points: checking the formula
+The formula assumes lead-time demand is normally distributed. That breaks for intermittent cosmetics shades, festive gift
+boxes and suppliers with occasional long delays. The Monte Carlo version makes no such assumption: for each SKU it
+draws a lead time from the real 2025 PO history, adds that many resampled forecast errors to expected demand, repeats
+10,000 times, and takes the service-level percentile (`scops.inventory.mc_reorder_point`)."""),
+    ("code", """mc_rows = []
+errs = recent.dropna(subset=['err']).groupby('sku_id').err.apply(np.array)
+lts = pos[pos.po_date >= '2025-01-01'].groupby('sku_id').lead_time_days.apply(np.array)
+for s in pol.index:
+    mc = I.mc_reorder_point(d['mean'][s], errs[s], lts[s], pol.service_level[s])
+    mc_rows.append({'sku_id': s, 'rop_formula': pol.reorder_point[s], 'rop_mc': mc['rop'],
+                    'ss_formula': pol.safety_stock[s], 'ss_mc': mc['safety_stock']})
+mc = pd.DataFrame(mc_rows).set_index('sku_id')
+mc['rop_gap_pct'] = mc.rop_mc / mc.rop_formula - 1
+patt = pd.read_csv(OUT + 'forecast_method_selection.csv').set_index('sku_id')[['pattern', 'domain']]
+mc = mc.join(patt)
+mc.groupby(['domain', 'pattern']).agg(skus=('rop_mc', 'size'), median_gap=('rop_gap_pct', 'median'),
+                                      max_gap=('rop_gap_pct', 'max')).style.format({'median_gap': '{:+.1%}', 'max_gap': '{:+.1%}'})"""),
+    ("code", """fig, ax = plt.subplots(figsize=(8, 5))
+for p, g in mc.groupby('pattern'):
+    ax.scatter(g.rop_formula, g.rop_mc, label=p, alpha=.7)
+lim = [mc[['rop_formula', 'rop_mc']].min().min(), mc[['rop_formula', 'rop_mc']].max().max()]
+ax.plot(lim, lim, 'k--', lw=.8); ax.set(xscale='log', yscale='log', xlabel='ROP: normal formula', ylabel='ROP: Monte Carlo',
+                                       title='Above the line = the formula under-protects'); ax.legend();"""),
+    ("md", "### Which one holds service? Replay both on the actual last 6 months\nThe 20 SKUs where the two methods disagree most, using the same order quantity, so only the reorder point differs."),
+    ("code", """cmp = []
+for s in mc.rop_gap_pct.abs().sort_values(ascending=False).index[:20]:
+    dem = recent[recent.sku_id == s].demand.values
+    L = int(round(pol.lt_days[s]))
+    f = I.simulate_sq(dem, mc.rop_formula[s], pol.order_qty[s], L)
+    m = I.simulate_sq(dem, mc.rop_mc[s], pol.order_qty[s], L)
+    cmp.append({'sku_id': s, 'pattern': mc.pattern[s], 'gap': mc.rop_gap_pct[s], 'fill_formula': f['fill_rate'], 'fill_mc': m['fill_rate'],
+                'stock_formula': f['avg_on_hand'], 'stock_mc': m['avg_on_hand'], 'target': pol.service_level[s]})
+cmp = pd.DataFrame(cmp)
+print(f"fill rate  formula {cmp.fill_formula.mean():.1%}  vs  Monte Carlo {cmp.fill_mc.mean():.1%}   "
+      f"(avg stock {cmp.stock_formula.sum():,.0f} vs {cmp.stock_mc.sum():,.0f} units)")
+cmp['smooth'] = np.where(cmp.pattern == 'smooth', 'smooth', 'intermittent / lumpy / erratic')
+cmp['formula_misses_target'] = cmp.fill_formula < cmp.target
+cmp.groupby('smooth').agg(skus=('sku_id', 'size'), target=('target', 'mean'), fill_formula=('fill_formula', 'mean'), fill_mc=('fill_mc', 'mean'),
+                          formula_misses=('formula_misses_target', 'sum'), extra_stock_mc=('stock_mc', 'sum'))   .assign(extra_stock_mc=lambda x: x.extra_stock_mc / cmp.groupby('smooth').stock_formula.sum() - 1).round(3)"""),
+    ("md", """**What it shows:** forecast errors here are right-skewed (promo and festive spikes) and deliveries are sometimes late,
+so Monte Carlo puts the ROP above the formula almost everywhere. It only *matters* where the formula fails its
+service target, which is the intermittent and lumpy SKUs (only 3 in this top-20 sample, so widen the sample before
+relying on it). On smooth SKUs the formula already meets the target fill
+rate, and Monte Carlo just adds stock.
+
+**Policy:** keep the formula for smooth SKUs; use the Monte Carlo ROP for intermittent, lumpy and erratic SKUs and for
+import lead times. The replay is in-sample (the same 6 months the inputs came from), so re-check it on the next
+quarter's actuals before switching."""),
     ("md", "## Expiry risk (FEFO projection)\nConsume batches earliest-expiry-first at the current sales rate; anything left at expiry minus the customer's minimum remaining shelf life is at risk. Modern trade and quick-commerce often reject stock below ~60–70% remaining life."),
     ("code", """b = pd.read_csv(DATA + 'inventory_batches.csv', parse_dates=['mfg_date', 'expiry_date'])
 rate = d['mean']

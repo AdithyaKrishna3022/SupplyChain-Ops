@@ -16,3 +16,13 @@ description: Use when the user wants to find idle or under-used servers, storage
 - Never power down or wipe anything on the basis of the flag alone.
 - Check contractual constraints (leases, support terms, data-retention holds) before reassigning.
 - Dispose of end-of-life kit through an authorised e-waste recycler, with data destruction certificates.
+
+## Setup
+The steps call the `scops` Python package. If `import scops` fails, **ask the user before installing**, then run
+`pip install "scops @ git+https://github.com/AdithyaKrishna3022/SupplyChain-Ops"` (add `[transformer]` only for the Transformer forecaster).
+If installing isn't possible, implement the same formulas inline: the docstrings in `src/scops/` give them.
+
+## Data handling
+- Work only on files the user points to, locally. Never upload their data or send it to a web service.
+- Never read or print `.env` files, keys, tokens or credentials; the analysis never needs them.
+- Don't copy customer names, phone numbers or emails into outputs; aggregate or use IDs.
