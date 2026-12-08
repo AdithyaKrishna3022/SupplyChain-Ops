@@ -106,6 +106,9 @@ def predict(model, X, C, scale):
 def dynamic_quantize(model):
     """Post-training int8 quantisation of Linear layers: smaller and faster on CPU, usually at tiny accuracy cost."""
     torch.backends.mha.set_fastpath_enabled(False)  # the fused encoder fast path can't read quantised weights
+    if torch.backends.quantized.engine == "none":  # Apple Silicon ships no default engine; x86 uses fbgemm/x86
+        engines = torch.backends.quantized.supported_engines
+        torch.backends.quantized.engine = next(e for e in ("qnnpack", "x86", "fbgemm") if e in engines)
     return torch.ao.quantization.quantize_dynamic(model, {nn.Linear}, dtype=torch.qint8)
 
 
