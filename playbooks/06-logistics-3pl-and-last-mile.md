@@ -38,6 +38,13 @@ on a norm of days of cover, and watch secondary sales (distributor to retailer),
 - Benchmark rates every quarter; diesel-linked escalation clauses in carrier contracts.
 - Network effect: the [network model](../notebooks/08_dc_network_design.ipynb) shows freight vs DC fixed cost for 2–5 DCs.
 
+## Parcel network analytics ([notebook 11](../notebooks/11_parcel_network_otd_routing.ipynb))
+- **OTD by lane, with confidence intervals.** Small lanes look extreme by chance, so use Wilson intervals, and rank causes by effect size, not by p-value.
+- **Late-risk score at pickup.** Score the evening manifest and act on the riskiest 10–20%: priority sort, earlier linehaul, call the consignee.
+- **Peak capacity.** Forecast peak volume from last year's same weekday × growth, plan firm shifts at the P50, and hold on-call labour up to the P90.
+- **Last-mile routing.** A solver (OR-Tools) beats nearest-next-stop dispatching on km and vans, while meeting time windows. Re-plan daily from the manifest.
+- **Linehaul right-sizing.** Choose the vehicle by whichever of weight or cube binds; consolidate thin lanes only for standard service.
+
 ## Track and trace
 Every order gets an order → invoice → e-way bill → LR (lorry receipt) → vehicle → POD chain. Exceptions (delays, short
 deliveries, refusals) appear on the daily control tower and are closed within 48 h.

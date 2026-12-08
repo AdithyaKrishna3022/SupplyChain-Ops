@@ -1,0 +1,10 @@
+,nearest-next-stop,OR-Tools VRPTW
+vans,11.0,10.0
+km,405.01800000000003,268.755
+stops_served,220.0,220.0
+late_arrivals,0.0,0.0
+over_capacity,0.0,0.0
+over_shift,0.0,0.0
+duplicate_visits,0.0,0.0
+km per stop,1.8409909090909091,1.2216136363636363
+avg load factor,0.865909090909091,0.9525

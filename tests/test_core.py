@@ -95,6 +95,38 @@ def test_transformer_shapes():
     assert T.predict(T.dynamic_quantize(m), X, C, S).shape == (len(X), 8, 3)
 
 
+def test_vrptw_routes_are_feasible_and_beat_baseline():
+    from scops import logistics as L
+    rng = np.random.default_rng(3)
+    n = 40
+    stops = pd.DataFrame({"lat": 12.93 + rng.normal(0, .02, n), "lon": 77.63 + rng.normal(0, .02, n),
+                          "parcels": rng.integers(1, 6, n), "service_min": 5,
+                          "tw_start": np.where(np.arange(n) < 10, 0, 0), "tw_end": np.where(np.arange(n) < 10, 240, 570)})
+    fleet = pd.DataFrame({"capacity_parcels": [40] * 6})
+    opt = L.solve_vrptw(stops, fleet, (12.93, 77.63), time_limit_s=3)
+    nn = L.nearest_neighbour_routes(stops, fleet, (12.93, 77.63))
+    for sol in (opt, nn):
+        assert sol["stops_served"] == n and sol["duplicate_visits"] == 0
+        assert sol["late_arrivals"] == sol["over_capacity"] == sol["over_shift"] == 0
+    assert opt["km"] <= nn["km"] * 1.001
+
+
+def test_cheapest_fleet_and_load_factor():
+    from scops import logistics as L
+    f = L.cheapest_fleet(2600, 18)          # fits one 14-ft truck (4 t, 20 m3) at 32 INR/km
+    assert f["inr_per_km"] == 32 and f["cap_kg"] >= 2600 and f["cap_m3"] >= 18
+    assert L.cheapest_fleet(100, 40)["cap_m3"] >= 40   # cube-bound load
+    assert L.load_factor(3500, 10, 7000, 34) == 0.5
+
+
+def test_capture_at_top_and_otd_interval():
+    from scops import logistics as L
+    y = np.array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0])
+    assert L.capture_at_top(y, np.arange(10)[::-1], 0.2) == 1.0
+    t = L.otd_table(pd.DataFrame({"g": ["a"] * 100, "on_time": [1] * 90 + [0] * 10}), "g")
+    assert t.ci_low.iloc[0] < 0.9 < t.ci_high.iloc[0]
+
+
 def test_secret_scanner_catches_and_allows():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     import check_secrets as C

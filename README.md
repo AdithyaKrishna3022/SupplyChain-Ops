@@ -3,7 +3,7 @@
 **A working playbook and analytics toolkit for setting up and running supply chain & operations from zero:
 sourcing, DC design, demand planning, inventory and shelf life, logistics, compliance and IT infrastructure.**
 
-Built around four product worlds I have run operations for: **confectionery** (lead domain), **FMCG** food &
+Built around four product worlds, plus the express parcel network that moves them, I have run operations for: **confectionery** (lead domain), **FMCG** food &
 personal care, **cosmetics & beauty**, and **IT / data-centre hardware and software**. Each needs different handling:
 heat-sensitive chocolate and festive peaks, mixed-SKU repacking of small high-value beauty items, and
 imported servers with 6-week lead times and customs paperwork. One operating model has to cover all of them.
@@ -19,10 +19,10 @@ imported servers with 6-week lead times and customs paperwork. One operating mod
 |---|---|
 | [`playbooks/`](playbooks/) | Step-by-step guides: the first 365 days, network and DC design, procurement, S&OP, inventory and shelf life, warehouse ops, 3PL and quick commerce, India compliance, KPIs, tech stack |
 | [`playbooks/domains/`](playbooks/domains/) | What changes for confectionery, FMCG, cosmetics and IT hardware/software |
-| [`notebooks/`](notebooks/) | 10 executed analyses on the synthetic data (EDA → forecasting → ML → Transformer → inventory → suppliers → network → IT assets → experiments) |
-| [`src/scops/`](src/scops/) | The Python package the notebooks call: forecasting, ML, Transformer, inventory, scoring, network optimisation, statistics |
+| [`notebooks/`](notebooks/) | 11 executed analyses on the synthetic data (EDA → forecasting → ML → Transformer → inventory → suppliers → network → IT assets → experiments → parcel network & last-mile routing) |
+| [`src/scops/`](src/scops/) | The Python package the notebooks call: forecasting, ML, Transformer, inventory, scoring, network optimisation, logistics and routing (OR-Tools), statistics |
 | [`skills/`](skills/) | Agent Skills (SKILL.md) so an AI assistant can run these analyses the same way, with the same guardrails |
-| [`data/`](data/) | ~370k rows of generated CSVs: SKUs, 3 years of daily sales, POs, batches with expiry, order lines, IT telemetry, A/B sessions, DC sites |
+| [`data/`](data/) | ~570k rows of generated CSVs: SKUs, 3 years of daily sales, POs, batches with expiry, order lines, IT telemetry, A/B sessions, DC sites, ~190k parcel shipments, hub volumes, a last-mile delivery day |
 | [`outputs/`](outputs/) | CSV results written by the notebooks (method selection, policies, scorecards, scenarios) |
 | [`docs/`](docs/) | Reading list: the books and papers behind the methods |
 | [`CLAUDE.md`](CLAUDE.md), [`.claude/`](.claude/) | Rules and style for AI-assisted work on this repo, project memory (decisions, glossary, roadmap) and safe permission settings |
@@ -42,6 +42,11 @@ imported servers with 6-week lead times and customs paperwork. One operating mod
 | Supplier scorecard (07) | score built on 2023-24 POs predicts 2025 on-time delivery (Spearman **0.49**); A-tier suppliers have the steadiest lead times |
 | Network design (08) | MILP picks **2 DCs (Bengaluru + Mumbai)** at INR 6.2 cr/yr; the 3 to 5 DC options cost 10% to 53% more |
 | IT asset right-sizing (09) | 41 of 140 assets flagged for reclaim/rotation; rotation plan cuts next-year CapEx **23%** |
+| Parcel OTD (11) | 190k Q4 shipments: OTD **86.5%** (about 90% off-peak, about 82% at the Diwali peak); destination drives lateness more than origin hub (Cramér's V 0.11 vs 0.02); remote lanes run about 70% |
+| Late-delivery risk (11) | gradient-boosted classifier scored at pickup, tested on the 5 weeks after training: ROC-AUC **0.65**; the riskiest 20% of shipments contain **38%** of late ones (1.9× random) |
+| Hub capacity (11) | "last year × growth" forecast **82–86%** accurate vs 72–76% for weekly Holt-Winters; P90 planning covers **91%** of shift-short days vs 61% at P50, but books 2.4× the shifts, so book the P50 and hold the gap as on-call labour |
+| Last-mile routing (11) | OR-Tools VRPTW on 220 stops: **34% fewer km** (405 → 269) and **1 fewer van** than nearest-next-stop, with every time window, capacity and shift limit met |
+| Linehaul (11) | right-sizing vehicles per lane-day cuts Q4 linehaul cost **22%** and lifts load factor 63% → 77%; consolidating thin lanes adds under 1 point more and delays 1.8% of shipments |
 | Experiments (10) | catalogue redesign lifts conversion **+33%** (p < 1e-7); a naive promo read says +73%, the baseline-matched read +53% |
 
 The point is the method, not the numbers: with real data the same notebooks produce the real answer.
@@ -56,6 +61,7 @@ The point is the method, not the numbers: with real data the same notebooks prod
  batches ────┤                        └────────── forecasts feed ───────┘            │
  order_lines ├─► 07 supplier score ─► routing rule     08 DC network MILP ─► DC size │
  it_telemetry├─► 09 reclaim / rotate / buy             10 A/B tests, promo lift      │
+ parcels ────┤   11 OTD, late-risk model, hub capacity, OR-Tools routing, linehaul   │
  ab_sessions ┘   └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -82,14 +88,14 @@ They run locally on your files and send nothing anywhere ([SECURITY.md](SECURITY
 ```bash
 python -m venv .venv && .venv/Scripts/activate        # Windows  (source .venv/bin/activate on macOS/Linux)
 pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build is enough
-pip install -r requirements.txt && pip install -e .
+pip install -r requirements.txt && pip install -e ".[routing]"
 git config core.hooksPath .githooks                    # pre-commit secret scan
 python scripts/generate_data.py                        # rebuild data/*.csv (seeded, deterministic)
 python -m pytest -q                                    # maths + secret-scan checks
 python scripts/build_notebooks.py                      # re-execute all notebooks  (or: ... build_notebooks.py 05)
 ```
 
-The Transformer notebook trains on CPU in about 2 minutes. Everything else runs in seconds.
+The Transformer notebook trains on CPU in about 2 minutes and notebook 11 in about 1 minute. Everything else runs in seconds. OR-Tools stops at a time limit, so its km can differ slightly between machines.
 
 ## Design choices worth knowing
 

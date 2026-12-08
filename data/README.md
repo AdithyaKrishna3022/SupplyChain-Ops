@@ -17,6 +17,10 @@ weekday and festive seasonality, promotions, stockouts and four demand patterns.
 | `ab_test_sessions.csv` | 40,000 | session | variant, saw_catalogue, converted, order_value_inr, device |
 | `dc_candidate_sites.csv` | 8 | candidate DC | lat, lon, fixed_cost_inr_yr, capacity_cases_yr |
 | `demand_nodes.csv` | 20 | city | lat, lon, annual_cases |
+| `hub_daily_volume.csv` | 6,576 | parcel hub × day (2023–2025) | shipments picked up, sort_capacity (sized for busy normal days, not the peak) |
+| `parcel_shipments.csv` | ~193,000 | shipment (Q4 2025) | origin_hub, dest_city, service (express/standard), segment (B2B/B2C), pieces, actual / chargeable kg (volumetric ÷5000), volume_m3, lane_km, promised_date, delivered_ts, attempts, exception, freight_inr, on_time |
+| `last_mile_stops.csv` | 220 | delivery stop, one day, Bengaluru station | lat, lon, parcels, time window (minutes after 09:00), service_min |
+| `last_mile_fleet.csv` | 16 | van | capacity_parcels |
 
 ## Domains and SKU prefixes
 `CF` confectionery · `FM` FMCG food & personal care · `CS` cosmetics · `HW` IT hardware · `SW` IT software.

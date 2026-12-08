@@ -594,6 +594,207 @@ print(f'pairs={len(p):,}  Wilcoxon p={w.pvalue:.2g}')
 (p.demand / p.baseline).clip(upper=4).hist(bins=50); plt.title('Promo day demand / matched baseline');"""),
 ]
 
+NOTEBOOKS["11_parcel_network_otd_routing"] = [
+    ("md", """# 11 · Parcel network: on-time delivery, late-risk scoring, hub capacity, last-mile routing, linehaul
+An express parcel network (6 hubs, 20 destination cities, ~190k shipments in Q4 2025 including the Diwali peak),
+analysed the way a transportation and logistics team would:
+1. **On-time delivery (OTD)**: where and why shipments are late, with confidence intervals and significance tests.
+2. **Late-delivery risk model**: score every shipment at pickup so exceptions are handled before they happen.
+3. **Hub volume forecast vs sort capacity**: how big the peak gap is, and how many extra shifts it needs.
+4. **Last-mile routing** with Google OR-Tools: vans, time windows, capacity.
+5. **Linehaul load factor**: right-sizing trucks and consolidating thin lanes.
+
+All data is synthetic (see `data/README.md`)."""),
+    ("code", SETUP),
+    ("code", """from scops import logistics as L, forecasting as F
+sh = pd.read_csv(DATA + 'parcel_shipments.csv', parse_dates=['pickup_ts', 'promised_date', 'delivered_ts'])
+hv = pd.read_csv(DATA + 'hub_daily_volume.csv', parse_dates=['date'])
+print(f"{len(sh):,} shipments, {sh.pickup_ts.min():%d %b} to {sh.pickup_ts.max():%d %b %Y}; "
+      f"OTD {sh.on_time.mean():.1%}  (express {sh[sh.service == 'express'].on_time.mean():.1%}, standard {sh[sh.service == 'standard'].on_time.mean():.1%})")
+sh.groupby('segment').agg(shipments=('shipment_id', 'size'), avg_pieces=('pieces', 'mean'), avg_chargeable_kg=('chargeable_kg', 'mean'),
+                          freight_cr=('freight_inr', lambda x: x.sum() / 1e7), otd=('on_time', 'mean'))"""),
+    ("md", "## 1 · On-time delivery: where, when and why"),
+    ("code", """wk = sh.set_index('pickup_ts').resample('W').on_time.mean()
+vol = sh.set_index('pickup_ts').resample('W').shipment_id.count()
+fig, ax = plt.subplots(figsize=(11, 4)); ax2 = ax.twinx()
+ax2.bar(vol.index, vol, width=5, alpha=.25, color='grey', label='shipments'); ax.plot(wk.index, wk * 100, 'o-', c='crimson', label='OTD %')
+ax.set_ylabel('OTD %'); ax2.set_ylabel('shipments / week'); ax.set_title('OTD drops when volume peaks (sale week, Diwali)'); ax.set_zorder(ax2.get_zorder() + 1); ax.patch.set_visible(False);"""),
+    ("code", """lanes = L.otd_table(sh, ['origin_hub', 'dest_city']).query('shipments >= 300').sort_values('otd')
+print('Worst 8 lanes (Wilson 95% interval):'); display(lanes.head(8))
+for col in ['origin_hub', 'dest_city', 'service']:
+    r = L.late_rate_differs(sh, col)
+    print(f"late rate by {col:11s}: chi2={r['chi2']:,.0f}  p={r['p_value']:.1e}  Cramer's V={r['cramers_v']:.3f}")"""),
+    ("md", "Every split is statistically significant at this sample size, so **effect size (Cramér's V)** is what ranks them: destination matters more than origin hub."),
+    ("code", """exc = sh[sh.on_time == 0].exception.value_counts()
+ax = (exc / exc.sum() * 100).plot(kind='bar', title='Why shipments were late (% of late shipments)', rot=30); ax.set_ylabel('%')
+late = sh[sh.on_time == 0]
+print(f"late shipments arrive {((late.delivered_ts.dt.normalize() - late.promised_date).dt.days).mean():.2f} days late on average; "
+      f"{(late.attempts > 1).mean():.1%} needed a re-attempt")"""),
+    ("md", """## 2 · Late-delivery risk model
+Score each shipment **at pickup**, using only what is known then: lane, service, weight, pieces, pickup hour and weekday,
+and how loaded the origin hub is that day. Train on 1 Oct–23 Nov, test on the last 5 weeks. The baseline is logistic
+regression; the challenger is a tuned gradient-boosted classifier."""),
+    ("code", """from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.model_selection import RandomizedSearchCV, TimeSeriesSplit
+from sklearn.metrics import roc_auc_score, average_precision_score, brier_score_loss
+from sklearn.calibration import calibration_curve
+
+x = sh.copy()
+x['date'] = x.pickup_ts.dt.normalize()
+x = x.merge(hv.rename(columns={'hub': 'origin_hub'}), on=['date', 'origin_hub'])
+x['hub_load'] = x.shipments / x.sort_capacity
+x['hour'] = x.pickup_ts.dt.hour + x.pickup_ts.dt.minute / 60
+x['dow'] = x.pickup_ts.dt.dayofweek
+x['late'] = 1 - x.on_time
+cats = ['origin_hub', 'dest_city', 'service', 'segment']
+num = ['pieces', 'chargeable_kg', 'lane_km', 'hour', 'dow', 'hub_load']
+for c in cats:
+    x[c + '_code'] = x[c].astype('category').cat.codes
+cut = pd.Timestamp('2025-11-24')
+tr, te = x[x.pickup_ts < cut].sort_values('pickup_ts'), x[x.pickup_ts >= cut]
+print(f'train {len(tr):,} ({tr.late.mean():.1%} late)   test {len(te):,} ({te.late.mean():.1%} late)')
+
+X_lr = lambda d: pd.get_dummies(d[cats + num], columns=cats + ['dow'], dtype=float)
+lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=1.0)).fit(X_lr(tr), tr.late)
+p_lr = lr.predict_proba(X_lr(te).reindex(columns=X_lr(tr).columns, fill_value=0))[:, 1]"""),
+    ("code", """%%time
+feats = [c + '_code' for c in cats] + num
+search = RandomizedSearchCV(
+    HistGradientBoostingClassifier(categorical_features=[0, 1, 2, 3], random_state=0),
+    {'learning_rate': [0.03, 0.06, 0.1], 'max_leaf_nodes': [15, 31, 63], 'min_samples_leaf': [50, 200, 500], 'l2_regularization': [0, 0.5, 2]},
+    n_iter=8, cv=TimeSeriesSplit(3), scoring='roc_auc', random_state=0, n_jobs=-1).fit(tr[feats], tr.late)
+p_gb = search.best_estimator_.predict_proba(te[feats])[:, 1]
+print('best params', search.best_params_)"""),
+    ("code", """res = pd.DataFrame({name: {'ROC-AUC': roc_auc_score(te.late, p), 'PR-AUC': average_precision_score(te.late, p),
+                            'Brier': brier_score_loss(te.late, p), 'late caught in top 10%': L.capture_at_top(te.late, p, .1),
+                            'late caught in top 20%': L.capture_at_top(te.late, p, .2)}
+                    for name, p in [('logistic regression', p_lr), ('gradient boosting', p_gb)]}).T
+print(f"base late rate in test: {te.late.mean():.1%}  (a random 10% of shipments would catch 10% of late ones)")
+res"""),
+    ("code", """fig, ax = plt.subplots(1, 2, figsize=(13, 4))
+for name, p in [('logistic', p_lr), ('gradient boosting', p_gb)]:
+    fp, mp = calibration_curve(te.late, p, n_bins=10, strategy='quantile'); ax[0].plot(mp, fp, 'o-', label=name)
+ax[0].plot([0, .6], [0, .6], 'k--', lw=.8); ax[0].set(xlabel='predicted late probability', ylabel='observed late rate', title='Calibration'); ax[0].legend()
+from sklearn.inspection import permutation_importance
+smp = te.sample(15000, random_state=0)
+pi = permutation_importance(search.best_estimator_, smp[feats], smp.late, scoring='roc_auc', n_repeats=3, random_state=0)
+pd.Series(pi.importances_mean, feats).sort_values().plot(kind='barh', ax=ax[1], title='What drives late risk (AUC drop)');"""),
+    ("md", """**How ops would use it:** every evening, sort tomorrow's manifest by risk score. The top 10–20% get proactive action:
+pre-sort priority, an earlier linehaul, a call to the consignee to confirm availability, or an alert to the customer.
+Re-check calibration monthly, because the score is a probability that planners will read literally."""),
+    ("md", """## 3 · Hub volume forecast vs sort capacity
+Forecast Q4 2025 daily pickups per hub from data up to 30 September. Two methods: Holt-Winters with weekly
+seasonality, and **last year's same weekday × year-on-year growth**, which carries the festive peak forward. The P90 band
+comes from how the second method missed in Q4 2024."""),
+    ("code", """def last_year_growth(s, start, end):
+    idx = pd.date_range(start, end)
+    ly = s.reindex(idx - pd.Timedelta(days=364)).values
+    growth = s[start - pd.Timedelta(days=90):start - pd.Timedelta(days=1)].sum() / s[start - pd.Timedelta(days=454):start - pd.Timedelta(days=365)].sum()
+    return pd.Series(ly * growth, idx)
+
+rows, fc = [], {}
+for hub, g in hv.groupby('hub'):
+    s = g.set_index('date').shipments
+    # calibrate the band on last year's Q4
+    bt = last_year_growth(s, pd.Timestamp('2024-10-01'), pd.Timestamp('2024-12-31'))
+    ratio = (s.reindex(bt.index) / bt).quantile(.9)
+    f_ly = last_year_growth(s, pd.Timestamp('2025-10-01'), pd.Timestamp('2025-12-31'))
+    f_hw = pd.Series(np.maximum(F.holt_winters(s[:'2025-09-30'].values[-364:], 92, season=7), 0), f_ly.index)
+    act, cap = s.reindex(f_ly.index), g.sort_capacity.iloc[0]
+    fc[hub] = pd.DataFrame({'actual': act, 'last_year_growth': f_ly, 'p90': f_ly * ratio, 'holt_winters': f_hw, 'capacity': cap})
+    rows.append({'hub': hub, 'capacity': cap, 'acc_holt_winters': F.accuracy(act, f_hw), 'acc_last_year_growth': F.accuracy(act, f_ly),
+                 'p90_coverage': (act <= f_ly * ratio).mean(), 'days_p90_over_capacity': int((f_ly * ratio > cap).sum()),
+                 'actual_days_over_capacity': int((act > cap).sum())})
+cap_tbl = pd.DataFrame(rows).set_index('hub'); cap_tbl"""),
+    ("code", """h = cap_tbl.actual_days_over_capacity.idxmax(); d = fc[h]
+plt.plot(d.actual, 'k.-', lw=.8, label='actual'); plt.plot(d.last_year_growth, label='last year x growth'); plt.plot(d.holt_winters, label='Holt-Winters (weekly)')
+plt.fill_between(d.index, d.last_year_growth, d.p90, alpha=.2, label='up to P90'); plt.axhline(d.capacity.iloc[0], c='crimson', ls='--', label='sort capacity')
+plt.title(f'{h}: Q4 2025 daily pickups vs sort capacity'); plt.legend(fontsize=8);
+EXTRA_SHIFT = 0.4   # an extra sort shift adds ~40% of base capacity
+shifts = lambda v, cap: np.ceil(np.clip(v / cap - 1, 0, None) / EXTRA_SHIFT)
+plan = []
+for basis in ['last_year_growth', 'p90']:
+    for hub, d in fc.items():
+        need, planned = shifts(d.actual, d.capacity), shifts(d[basis], d.capacity)
+        plan.append({'plan basis': basis, 'hub': hub, 'shifts needed (hindsight)': need.sum(), 'shifts planned': planned.sum(),
+                     'days short': int((planned < need).sum()), 'unused shifts': np.clip(planned - need, 0, None).sum()})
+plan = pd.DataFrame(plan).groupby('plan basis').sum(numeric_only=True)
+plan['share of needed shift-days covered'] = 1 - plan['days short'] / (pd.concat([shifts(d.actual, d.capacity) for d in fc.values()]) > 0).sum()
+plan"""),
+    ("md", """Holt-Winters with only weekly seasonality can't see Diwali coming; anchoring on last year's peak can. The table
+shows the real trade-off: planning on the P50 books about the right number of shifts but leaves roughly 4 in 10 of the
+days that needed one short-handed; planning on the P90 covers about 9 in 10 of them but books well over twice the
+shifts actually needed. The practical answer is a mix: firm-book shifts at the P50, hold on-call or agency labour up
+to the P90, and lock both in by August."""),
+    ("md", "## 4 · Last-mile routing (OR-Tools)\nOne delivery day out of a Bengaluru station: 220 stops, 6 localities, time windows (offices want morning or afternoon slots), vans of 80 parcels, a 09:00–19:00 shift. OR-Tools minimises km plus a fixed cost per van; the baseline is a dispatcher's nearest-next-stop rule."),
+    ("code", """%%time
+stops = pd.read_csv(DATA + 'last_mile_stops.csv'); fleet = pd.read_csv(DATA + 'last_mile_fleet.csv'); depot = (12.930, 77.630)
+opt = L.solve_vrptw(stops, fleet, depot, time_limit_s=30)
+nn = L.nearest_neighbour_routes(stops, fleet, depot)
+keys = ['vans', 'km', 'stops_served', 'late_arrivals', 'over_capacity', 'over_shift', 'duplicate_visits']
+cmp = pd.DataFrame({'nearest-next-stop': {k: nn[k] for k in keys}, 'OR-Tools VRPTW': {k: opt[k] for k in keys}})
+cmp.loc['km per stop'] = cmp.loc['km'] / cmp.loc['stops_served']
+cmp.loc['avg load factor'] = [nn['per_route'].load_factor.mean(), opt['per_route'].load_factor.mean()]
+print(f"OR-Tools: {1 - opt['km'] / nn['km']:.0%} fewer km, {nn['vans'] - opt['vans']} fewer van(s); all windows, capacities and shift limits respected")
+cmp.round(2)"""),
+    ("code", """fig, ax = plt.subplots(1, 2, figsize=(14, 6), sharex=True, sharey=True)
+for a, (name, sol) in zip(ax, [('nearest-next-stop', nn), ('OR-Tools', opt)]):
+    for r in sol['routes']:
+        pts = stops.iloc[np.array(r['stops']) - 1]
+        a.plot(np.r_[depot[1], pts.lon, depot[1]], np.r_[depot[0], pts.lat, depot[0]], '-o', ms=3, lw=1)
+    a.scatter(depot[1], depot[0], marker='s', s=150, c='k'); a.set_title(f"{name}: {sol['vans']} vans, {sol['km']:.0f} km")
+opt['per_route'].round(2)"""),
+    ("md", """## 5 · Linehaul: truck load factor and lane consolidation
+Shipments between hubs move on daily linehaul trucks. Compare three policies over Q4:
+**A** a daily 19-ft truck (as many as needed); **B** the cheapest daily vehicle mix that fits weight *and* cube;
+**C** like B, but thin lanes run every other day (two days' freight per departure), which costs half the shipments on those lanes one extra day."""),
+    ("code", """from scops.datagen import HUBS
+from scops.network import haversine_km
+hubs = pd.DataFrame(HUBS, index=['lat', 'lon', 'w']).T
+cities = pd.read_csv(DATA + 'demand_nodes.csv').set_index('city')
+near = {c: hubs.index[np.argmin(haversine_km(r.lat, r.lon, hubs.lat.values, hubs.lon.values))] for c, r in cities.iterrows()}
+lh = sh.assign(dest_hub=sh.dest_city.map(near), day=sh.pickup_ts.dt.normalize())
+lh = lh[lh.dest_hub != lh.origin_hub]
+ld = lh.groupby(['origin_hub', 'dest_hub', 'day']).agg(kg=('actual_kg', 'sum'), m3=('volume_m3', 'sum'), shipments=('shipment_id', 'size')).reset_index()
+ld['km'] = [1.3 * haversine_km(hubs.lat[o], hubs.lon[o], hubs.lat[d], hubs.lon[d]) for o, d in zip(ld.origin_hub, ld.dest_hub)]
+V = L.VEHICLES.set_index('vehicle')
+ld['trucks_A'] = np.ceil(np.maximum(ld.kg / V.cap_kg['19ft 7t'], ld.m3 / V.cap_m3['19ft 7t'])).clip(lower=1)
+ld['cost_A'] = ld.trucks_A * V.inr_per_km['19ft 7t'] * ld.km
+ld['lf_A'] = [L.load_factor(k, m, t * V.cap_kg['19ft 7t'], t * V.cap_m3['19ft 7t']) for k, m, t in zip(ld.kg, ld.m3, ld.trucks_A)]
+fb = [L.cheapest_fleet(k, m) for k, m in zip(ld.kg, ld.m3)]
+ld['cost_B'] = [f['inr_per_km'] for f in fb] * ld.km
+ld['lf_B'] = [L.load_factor(k, m, f['cap_kg'], f['cap_m3']) for (k, m), f in zip(zip(ld.kg, ld.m3), fb)]
+lane_lf = ld.groupby(['origin_hub', 'dest_hub']).lf_A.mean()
+thin = lane_lf[lane_lf < 0.5].index
+print(f'{ld.groupby(["origin_hub", "dest_hub"]).ngroups} hub-to-hub lanes; {len(thin)} thin lanes (daily 19-ft truck under 50% full on average)')"""),
+    ("code", """ldc = ld.set_index(['origin_hub', 'dest_hub']).copy()
+ldc['pair'] = ldc.groupby(level=[0, 1]).day.rank(method='first').sub(1) // 2
+is_thin = ldc.index.isin(thin)
+merged = (ldc[is_thin].reset_index().groupby(['origin_hub', 'dest_hub', 'pair'])
+          .agg(kg=('kg', 'sum'), m3=('m3', 'sum'), km=('km', 'first'), shipments=('shipments', 'sum'), second_day=('shipments', 'last')))
+fc_ = [L.cheapest_fleet(k, m) for k, m in zip(merged.kg, merged.m3)]
+merged['cost_C'] = [f['inr_per_km'] for f in fc_] * merged.km
+merged['lf_C'] = [L.load_factor(k, m, f['cap_kg'], f['cap_m3']) for (k, m), f in zip(zip(merged.kg, merged.m3), fc_)]
+cost_C = ldc[~is_thin].cost_B.sum() + merged.cost_C.sum()
+delayed = (merged.shipments - merged.second_day).sum()  # day-1 freight waits for the day-2 truck
+pol = pd.DataFrame({
+    'Q4 linehaul cost (INR lakh)': [ld.cost_A.sum() / 1e5, ld.cost_B.sum() / 1e5, cost_C / 1e5],
+    'avg load factor': [ld.lf_A.mean(), ld.lf_B.mean(), np.r_[ldc[~is_thin].lf_B.values, merged.lf_C.values].mean()],
+    'shipments delayed 1 day': [0, 0, int(delayed)]},
+    index=['A: daily 19-ft trucks', 'B: right-sized daily mix', 'C: B + thin lanes every other day'])
+pol['saving vs A'] = 1 - pol['Q4 linehaul cost (INR lakh)'] / pol['Q4 linehaul cost (INR lakh)'].iloc[0]
+pol['% of linehaul shipments delayed'] = pol['shipments delayed 1 day'] / ld.shipments.sum()
+pol.round(3)"""),
+    ("md", """**Reading it:** right-sizing vehicles per lane-day (B) is the low-risk saving. Consolidating thin lanes (C) saves more
+but delays some shipments by a day, so use it for standard service only and keep express freight on daily departures.
+Rates here are illustrative: plug in contracted rates per lane before deciding."""),
+    ("code", """lanes.to_csv(OUT + 'lane_otd.csv'); res.to_csv(OUT + 'late_risk_model_scores.csv'); cap_tbl.to_csv(OUT + 'hub_capacity_plan.csv')
+cmp.to_csv(OUT + 'last_mile_routing_comparison.csv'); pol.to_csv(OUT + 'linehaul_policies.csv')"""),
+]
+
 
 def build(selected=None):
     ep = ExecutePreprocessor(timeout=1800, kernel_name="python3")

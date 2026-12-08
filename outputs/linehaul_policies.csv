@@ -1,0 +1,4 @@
+,Q4 linehaul cost (INR lakh),avg load factor,shipments delayed 1 day,saving vs A,% of linehaul shipments delayed
+A: daily 19-ft trucks,2682.198379843588,0.6328749032573173,0,0.0,0.0
+B: right-sized daily mix,2101.4528422819303,0.7698047663354644,0,0.21651848794104622,0.0
+C: B + thin lanes every other day,2076.7498802910336,0.7827377488960405,2853,0.22572845621801518,0.01801818870784388

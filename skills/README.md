@@ -12,3 +12,4 @@ loads it when the task matches the skill's description.
 | [dc-slotting](dc-slotting/SKILL.md) | deciding where SKUs live in a DC, and festive cross-dock candidates |
 | [expiry-risk-fefo](expiry-risk-fefo/SKILL.md) | finding stock that will expire before it sells, and what to do about it |
 | [it-asset-rightsizing](it-asset-rightsizing/SKILL.md) | finding idle servers and storage, and planning rotation vs purchase |
+| [parcel-otd-and-routing](parcel-otd-and-routing/SKILL.md) | parcel on-time delivery, late-risk scoring, hub peak capacity, last-mile routing, linehaul load factor |

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scops"
-version = "0.2.0"
+version = "0.3.0"
 description = "Supply chain & operations analytics: forecasting, inventory, scoring, network design"
 readme = "README.md"
 license = "MIT"
@@ -14,6 +14,7 @@ dependencies = ["numpy>=2.0", "pandas>=2.2", "scipy>=1.13", "statsmodels>=0.14",
 
 [project.optional-dependencies]
 transformer = ["torch>=2.4"]
+routing = ["ortools>=9.10"]
 notebooks = ["matplotlib>=3.9", "nbformat>=5.10", "nbconvert>=7.16", "ipykernel>=6.29"]
 dev = ["pytest>=8.0"]
 

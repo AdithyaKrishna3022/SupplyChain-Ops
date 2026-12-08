@@ -6,6 +6,7 @@ scikit-learn>=1.5
 matplotlib>=3.9
 pulp>=4.0
 highspy>=1.7
+ortools>=9.10         # last-mile vehicle routing (notebook 11)
 torch>=2.4            # CPU build is enough: pip install torch --index-url https://download.pytorch.org/whl/cpu
 nbformat>=5.10
 nbconvert>=7.16

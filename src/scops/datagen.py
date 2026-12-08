@@ -11,6 +11,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from scops.network import haversine_km
+
 START, END = "2023-01-01", "2025-12-31"
 
 # category -> (domain, hsn, gst_rate, mrp_range_inr, case_pack_choices, shelf_life_days, unit_cube_cm3, demand_pattern)
@@ -287,6 +289,107 @@ def make_locations(rng: np.random.Generator) -> tuple[pd.DataFrame, pd.DataFrame
     return sites.reset_index(drop=True), demand
 
 
+# ------------------------------------------------------------------ parcel network (express logistics)
+HUBS = {"Bengaluru": (12.97, 77.59, 1.0), "Hyderabad": (17.39, 78.49, 0.8), "Chennai": (13.08, 80.27, 0.75),
+        "Mumbai": (19.08, 72.88, 1.25), "Delhi NCR": (28.61, 77.21, 1.35), "Kolkata": (22.57, 88.36, 0.7)}
+REMOTE = {"Guwahati", "Patna", "Bhubaneswar"}           # thin lanes, weaker last-mile network
+NE_MONSOON = {"Chennai", "Kolkata", "Bhubaneswar", "Visakhapatnam", "Vijayawada"}  # Oct-Dec rain disruption
+
+
+def make_hub_daily_volume(rng: np.random.Generator) -> pd.DataFrame:
+    """Shipments picked up per hub per day, 2023-2025, with an online-sale spike and the Diwali peak."""
+    dates = pd.date_range(START, END, freq="D")
+    t = np.arange(len(dates))
+    dow = np.array([1.1, 1.05, 1.0, 1.0, 1.05, 0.9, 0.35])[dates.dayofweek]  # Sunday pickups are thin
+    sale = 1 + 0.8 * np.exp(-0.5 * ((dates.dayofyear.values - 278) / 3.0) ** 2)  # early-October sale week
+    rows = []
+    for hub, (_, _, w) in HUBS.items():
+        mean = 215 * w * (1 + 0.25 * t / len(t)) * dow * _festive_multiplier(dates, "fmcg") * sale
+        vol = rng.poisson(mean * rng.gamma(60, 1 / 60, len(t)))
+        q3_p95 = np.percentile(vol[(dates >= "2025-07-01") & (dates < "2025-10-01")], 95)
+        rows.append(pd.DataFrame({"date": dates, "hub": hub, "shipments": vol,
+                                  "sort_capacity": int(round(q3_p95 * 1.2, -1))}))  # sized for busy normal days, not the festive peak
+    return pd.concat(rows, ignore_index=True)
+
+
+def make_parcel_shipments(hub_vol: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
+    """Every shipment picked up in Q4 2025: lane, service, weight, promise, actual delivery, exceptions, freight."""
+    cities = make_locations(np.random.default_rng(0))[1].set_index("city")  # same 20 destination cities as notebook 08
+    q4 = hub_vol[hub_vol.date >= "2025-10-01"]
+    rain = {d: rng.random() < 0.3 for d in q4.date.unique()}
+    out = []
+    for r in q4.itertuples():
+        n = int(r.shipments)
+        if n == 0:
+            continue
+        load = r.shipments / r.sort_capacity
+        dest = rng.choice(cities.index, size=n, p=(cities.annual_cases / cities.annual_cases.sum()).values)
+        hl = HUBS[r.hub]
+        km = 1.3 * haversine_km(hl[0], hl[1], cities.lat[dest].values, cities.lon[dest].values) + 15
+        express = rng.random(n) < 0.35
+        b2b = rng.random(n) < 0.3
+        pieces = np.where(b2b, rng.integers(2, 41, n), 1)
+        kg_piece = np.where(b2b, rng.uniform(6, 25, n), rng.lognormal(0.3, 0.8, n).clip(0.1, 15))
+        actual_kg = pieces * kg_piece
+        cm3_piece = kg_piece * rng.uniform(3500, 9000, n)  # light, bulky e-com boxes push volumetric weight up
+        volume_m3 = pieces * cm3_piece / 1e6
+        chargeable = np.maximum(actual_kg, volume_m3 * 1e6 / 5000)
+        hour = np.clip(rng.normal(15, 2.5, n), 9, 21).round(1)
+        transit = np.where(express, 1 + (km > 1000), 2 + km // 700).astype(int)
+        remote = np.isin(dest, list(REMOTE))
+        wet = np.isin(dest, list(NE_MONSOON)) & rain[r.date]
+        # what actually drives lateness (the risk model has to discover this)
+        drivers = np.column_stack([
+            2.4 * max(load - 0.95, 0) + 0 * km,             # hub over sort capacity -> missed linehaul
+            0.9 * (hour >= 18),                              # picked up after linehaul cut-off
+            0.35 * km / 1000 + 0.5 * express,                # long lanes, tight express promise
+            0.8 * remote,                                    # weak last-mile network
+            0.9 * wet,                                       # rain disruption
+            1.0 * (~b2b) * rng.random(n) ** 3,               # consignee not available (mostly unpredictable)
+            0.3 * (pieces > 20),                             # multi-piece shipments split in transit
+        ])
+        logit = -3.6 + drivers.sum(1) + 0.5 * (r.date.dayofweek == 5) + rng.normal(0, 0.3, n)
+        late = rng.random(n) < 1 / (1 + np.exp(-logit))
+        cause = np.array(["missed linehaul", "missed linehaul", "transit delay", "remote delivery area",
+                          "weather", "consignee not available", "shipment split"])[drivers.argmax(1)]
+        delay = np.where(late, rng.geometric(0.6, n), 0)
+        early = np.where(~late & (transit > 1), -(rng.random(n) < 0.25).astype(int), 0)
+        promised = r.date + pd.to_timedelta(transit, unit="D")
+        delivered = promised + pd.to_timedelta(delay + early, unit="D") + pd.to_timedelta(rng.uniform(10, 19, n), unit="h")
+        attempts = np.where(late & (cause == "consignee not available"), rng.integers(2, 4, n), 1)
+        zone_rate = np.select([km < 300, km < 1000], [32.0, 46.0], 62.0) * np.where(express, 1.6, 1.0)
+        out.append(pd.DataFrame({
+            "pickup_ts": r.date + pd.to_timedelta(hour, unit="h"), "origin_hub": r.hub, "dest_city": dest,
+            "service": np.where(express, "express", "standard"), "segment": np.where(b2b, "B2B", "B2C"),
+            "pieces": pieces, "actual_kg": actual_kg.round(2), "volume_m3": volume_m3.round(4),
+            "chargeable_kg": chargeable.round(2), "lane_km": km.round(0), "promised_date": promised,
+            "delivered_ts": delivered.round("min"), "attempts": attempts,
+            "exception": np.where(late, cause, "none"), "freight_inr": np.maximum(chargeable * zone_rate, 60).round(2)}))
+    df = pd.concat(out, ignore_index=True).sort_values("pickup_ts").reset_index(drop=True)
+    df.insert(0, "shipment_id", [f"SH-{i:07d}" for i in range(1, len(df) + 1)])
+    df["on_time"] = (df.delivered_ts.dt.normalize() <= df.promised_date).astype(int)
+    return df
+
+
+def make_last_mile_day(rng: np.random.Generator, n_stops: int = 220) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One delivery day out of a Bengaluru station: stops with time windows, and the available vans.
+
+    Times are minutes after 09:00; the shift ends at 19:00 (600 min)."""
+    areas = [(12.935, 77.624), (12.912, 77.638), (12.971, 77.641), (12.957, 77.701), (12.926, 77.676), (12.898, 77.585)]
+    k = rng.integers(len(areas), size=n_stops)
+    lat = np.array([areas[i][0] for i in k]) + rng.normal(0, 0.012, n_stops)
+    lon = np.array([areas[i][1] for i in k]) + rng.normal(0, 0.012, n_stops)
+    kind = rng.choice(["anytime", "business_am", "business_pm"], size=n_stops, p=[0.6, 0.25, 0.15])
+    tw_start = np.select([kind == "business_am", kind == "business_pm"], [0, 300], 0)
+    tw_end = np.select([kind == "business_am", kind == "business_pm"], [240, 540], 570)
+    parcels = rng.integers(1, 7, n_stops)
+    stops = pd.DataFrame({"stop_id": [f"ST-{i:03d}" for i in range(1, n_stops + 1)], "lat": lat.round(5), "lon": lon.round(5),
+                          "parcels": parcels, "window": kind, "tw_start": tw_start, "tw_end": tw_end,
+                          "service_min": 3 + parcels})
+    fleet = pd.DataFrame({"van_id": [f"VAN-{i:02d}" for i in range(1, 17)], "capacity_parcels": 80})
+    return stops, fleet
+
+
 def generate_all(seed: int = 42) -> dict[str, pd.DataFrame]:
     rng = np.random.default_rng(seed)
     skus = make_skus(rng)
@@ -305,4 +408,12 @@ def generate_all(seed: int = 42) -> dict[str, pd.DataFrame]:
         "ab_test_sessions": make_ab_test(rng),
         "dc_candidate_sites": sites,
         "demand_nodes": demand,
+        **_parcel_network(rng),
     }
+
+
+def _parcel_network(rng: np.random.Generator) -> dict[str, pd.DataFrame]:
+    hub_vol = make_hub_daily_volume(rng)
+    stops, fleet = make_last_mile_day(rng)
+    return {"hub_daily_volume": hub_vol, "parcel_shipments": make_parcel_shipments(hub_vol, rng),
+            "last_mile_stops": stops, "last_mile_fleet": fleet}
